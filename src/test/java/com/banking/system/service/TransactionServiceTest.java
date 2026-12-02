@@ -123,6 +123,47 @@ class TransactionServiceTest {
         verify(transactionRepository, never()).save(any());
     }
 
+@Test
+void depositShouldRejectNullTransactionId() {
+
+    IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class,
+            () -> transactionService.deposit(
+                    1L,
+                    new BigDecimal("100.00"),
+                    null
+            )
+    );
+
+    assertEquals("Transaction ID is required", exception.getMessage());
+
+    verifyNoInteractions(accountRepository);
+    verifyNoInteractions(transactionRepository);
+    verifyNoInteractions(failedTransactionRepository);
+}
+
+@Test
+void depositShouldRejectNullAmount() {
+
+    UUID transactionId = UUID.randomUUID();
+
+    IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class,
+            () -> transactionService.deposit(
+                    1L,
+                    null,
+                    transactionId
+            )
+    );
+
+    assertEquals("Amount must be greater than zero", exception.getMessage());
+
+    verifyNoInteractions(accountRepository);
+    verifyNoInteractions(transactionRepository);
+    verifyNoInteractions(failedTransactionRepository);
+}
+
+
     @Test
     void withdrawalShouldRejectInsufficientBalance() {
 
