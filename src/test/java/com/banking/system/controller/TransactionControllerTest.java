@@ -1,5 +1,8 @@
 
 package com.banking.system.controller;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 
@@ -50,6 +53,9 @@ class TransactionControllerTest {
 
     @MockitoBean
     private ConcurrentTransactionService concurrentTransactionService;
+
+    @Autowired
+    private TransactionController transactionController;
 
     private BankTransaction createTransaction(
             UUID transactionId,
@@ -494,4 +500,138 @@ void testTransferToSameAccountReturnsBadRequest() throws Exception {
             eq(transactionId)
     );
 }
+
+
+@Test
+void testWithdrawInsufficientBalanceRecordsFailedTransaction() throws Exception {
+
+    UUID transactionId = UUID.fromString(
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+
+    when(transactionService.withdraw(
+            eq(1L),
+            eq(new BigDecimal("500.00")),
+            eq(transactionId)
+    )).thenThrow(new IllegalArgumentException("Insufficient balance"));
+
+    mockMvc.perform(post("/api/transactions/withdraw")
+                    .contentType("application/json")
+                    .content("""
+                            {
+                                "accountId": 1,
+                                "amount": 500.00,
+                                "transactionId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+                            }
+                            """))
+            .andExpect(status().isBadRequest());
+
+    verify(failedTransactionService).recordFailedWithdrawal(
+            transactionId,
+            1L,
+            new BigDecimal("500.00"),
+            "Insufficient balance"
+    );
+}
+
+@Test
+void testWithdrawOtherExceptionDoesNotRecordFailedTransaction() throws Exception {
+
+    UUID transactionId = UUID.fromString(
+            "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+
+    when(transactionService.withdraw(
+            eq(1L),
+            eq(new BigDecimal("100.00")),
+            eq(transactionId)
+    )).thenThrow(new IllegalArgumentException("Account not found"));
+
+    mockMvc.perform(post("/api/transactions/withdraw")
+                    .contentType("application/json")
+                    .content("""
+                            {
+                                "accountId": 1,
+                                "amount": 100.00,
+                                "transactionId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+                            }
+                            """))
+            .andExpect(status().isBadRequest());
+
+    verifyNoInteractions(failedTransactionService);
+}
+
+@Test
+void testTransferInsufficientBalanceRecordsFailedTransaction() throws Exception {
+
+    UUID transactionId = UUID.fromString(
+            "cccccccc-cccc-4ccc-8ccc-cccccccccccc");
+
+    when(transactionService.transfer(
+            eq(1L),
+            eq(2L),
+            eq(new BigDecimal("500.00")),
+            eq(transactionId)
+    )).thenThrow(new IllegalArgumentException("Insufficient balance"));
+
+    mockMvc.perform(post("/api/transactions/transfer")
+                    .contentType("application/json")
+                    .content("""
+                            {
+                                "fromAccountId": 1,
+                                "toAccountId": 2,
+                                "amount": 500.00,
+                                "transactionId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+                            }
+                            """))
+            .andExpect(status().isBadRequest());
+
+    verify(failedTransactionService).recordFailedTransfer(
+            transactionId,
+            1L,
+            2L,
+            new BigDecimal("500.00"),
+            "Insufficient balance"
+    );
+}
+
+@Test
+void testBulkTransactionsWithNullRequestList() {
+
+    assertThrows(
+            IllegalArgumentException.class,
+            () -> transactionController.processBulkTransactions(null)
+    );
+
+    verifyNoInteractions(concurrentTransactionService);
+}
+
+@Test
+void testBulkTransactionsWithEmptyRequestList() {
+
+    assertThrows(
+            IllegalArgumentException.class,
+            () -> transactionController.processBulkTransactions(List.of())
+    );
+
+    verifyNoInteractions(concurrentTransactionService);
+}
+
+@Test
+void testBulkTransactionsExceedingMaximumLimit() {
+
+    List<BulkTransactionRequest> requests =
+            new java.util.ArrayList<>(
+                    java.util.Collections.nCopies(
+                            1001,
+                            new BulkTransactionRequest()
+                    )
+            );
+
+    assertThrows(
+            IllegalArgumentException.class,
+            () -> transactionController.processBulkTransactions(requests)
+    );
+
+    verifyNoInteractions(concurrentTransactionService);
+}
+
 }
