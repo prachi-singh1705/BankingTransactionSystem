@@ -27,6 +27,9 @@ import {
   getCustomer,
   getCustomerAccounts,
   getAccountTransactions,
+  depositMoney,
+  withdrawMoney,
+  transferMoney,
 } from "./api/customerApi";
 import type {
   Customer,
@@ -79,9 +82,20 @@ function getTransactionInitials(type: string) {
   }
 }
 
+type TransactionAction = "DEPOSIT" | "WITHDRAWAL" | "TRANSFER";
+
 function App() {
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [activeNav, setActiveNav] = useState("Overview");
+
+  const [activeAction, setActiveAction] =
+    useState<TransactionAction | null>(null);
+
+  const [transactionAmount, setTransactionAmount] = useState("");
+  const [recipientAccountId, setRecipientAccountId] = useState("");
+  const [transactionLoading, setTransactionLoading] = useState(false);
+  const [transactionMessage, setTransactionMessage] = useState("");
+  const [transactionError, setTransactionError] = useState("");
 
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
@@ -149,6 +163,206 @@ function App() {
     ? formatCurrency(account.balance)
     : "₹0.00";
 
+  const successfulTransactions = transactions.filter(
+    (transaction) => transaction.status.toUpperCase() === "SUCCESS"
+  );
+
+  const totalIncome = account
+    ? successfulTransactions
+        .filter((transaction) => transaction.toAccountId === account.accountId)
+        .reduce((total, transaction) => total + transaction.amount, 0)
+    : 0;
+
+  const totalExpenses = account
+    ? successfulTransactions
+        .filter((transaction) => transaction.fromAccountId === account.accountId)
+        .reduce((total, transaction) => total + transaction.amount, 0)
+    : 0;
+
+  const currentMonth = new Intl.DateTimeFormat("en-IN", {
+    month: "2-digit",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
+
+  const currentYear = new Intl.DateTimeFormat("en-IN", {
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
+
+  const currentMonthTransactions = successfulTransactions.filter(
+    (transaction) => {
+      const date = new Date(transaction.createdAt);
+
+      const month = new Intl.DateTimeFormat("en-IN", {
+        month: "2-digit",
+        timeZone: "Asia/Kolkata",
+      }).format(date);
+
+      const year = new Intl.DateTimeFormat("en-IN", {
+        year: "numeric",
+        timeZone: "Asia/Kolkata",
+      }).format(date);
+
+      return month === currentMonth && year === currentYear;
+    }
+  );
+
+  const monthlyIncome = account
+    ? currentMonthTransactions
+        .filter((transaction) => transaction.toAccountId === account.accountId)
+        .reduce((total, transaction) => total + transaction.amount, 0)
+    : 0;
+
+  const monthlyExpenses = account
+    ? currentMonthTransactions
+        .filter((transaction) => transaction.fromAccountId === account.accountId)
+        .reduce((total, transaction) => total + transaction.amount, 0)
+    : 0;
+
+  const monthlyAnalytics = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date();
+    date.setDate(1);
+    date.setMonth(date.getMonth() - (5 - index));
+
+    const month = new Intl.DateTimeFormat("en-IN", {
+      month: "2-digit",
+      timeZone: "Asia/Kolkata",
+    }).format(date);
+
+    const year = new Intl.DateTimeFormat("en-IN", {
+      year: "numeric",
+      timeZone: "Asia/Kolkata",
+    }).format(date);
+
+    const monthTransactions = successfulTransactions.filter(
+      (transaction) => {
+        const transactionDate = new Date(transaction.createdAt);
+
+        const transactionMonth = new Intl.DateTimeFormat("en-IN", {
+          month: "2-digit",
+          timeZone: "Asia/Kolkata",
+        }).format(transactionDate);
+
+        const transactionYear = new Intl.DateTimeFormat("en-IN", {
+          year: "numeric",
+          timeZone: "Asia/Kolkata",
+        }).format(transactionDate);
+
+        return transactionMonth === month && transactionYear === year;
+      }
+    );
+
+    const income = account
+      ? monthTransactions
+          .filter((transaction) => transaction.toAccountId === account.accountId)
+          .reduce((total, transaction) => total + transaction.amount, 0)
+      : 0;
+
+    const expenses = account
+      ? monthTransactions
+          .filter((transaction) => transaction.fromAccountId === account.accountId)
+          .reduce((total, transaction) => total + transaction.amount, 0)
+      : 0;
+
+    return {
+      label: new Intl.DateTimeFormat("en-IN", {
+        month: "short",
+        timeZone: "Asia/Kolkata",
+      }).format(date),
+      income,
+      expenses,
+    };
+  });
+
+  const chartMaximum = Math.max(
+    1,
+    ...monthlyAnalytics.flatMap((item) => [item.income, item.expenses])
+  );
+
+  const handleTransaction = async () => {
+    if (!account || !activeAction) return;
+
+    setTransactionMessage("");
+    setTransactionError("");
+
+    const amount = transactionAmount.trim();
+
+    if (
+      !amount ||
+      !/^\d+(\.\d{1,2})?$/.test(amount) ||
+      Number(amount) <= 0
+    ) {
+      setTransactionError(
+        "Please enter a valid amount (up to 2 decimal places)."
+      );
+      return;
+    }
+
+    if (
+      activeAction === "TRANSFER" &&
+      (!recipientAccountId.trim() ||
+        !/^\d+$/.test(recipientAccountId) ||
+        Number(recipientAccountId) === account.accountId)
+    ) {
+      setTransactionError("Please enter a valid recipient account ID.");
+      return;
+    }
+
+    setTransactionLoading(true);
+
+    try {
+      const transactionId = crypto.randomUUID();
+
+      if (activeAction === "DEPOSIT") {
+        await depositMoney({
+          accountId: account.accountId,
+          amount,
+          transactionId,
+        });
+      } else if (activeAction === "WITHDRAWAL") {
+        await withdrawMoney({
+          accountId: account.accountId,
+          amount,
+          transactionId,
+        });
+      } else {
+        await transferMoney({
+          fromAccountId: account.accountId,
+          toAccountId: Number(recipientAccountId),
+          amount,
+          transactionId,
+        });
+      }
+
+      const updatedAccounts = await getCustomerAccounts(account.customerId);
+
+      const updatedAccount = updatedAccounts.find(
+        (item) => item.accountId === account.accountId
+      );
+
+      if (updatedAccount) {
+        setAccount(updatedAccount);
+      }
+
+      const updatedTransactions = await getAccountTransactions(
+        account.accountId
+      );
+
+      setTransactions(updatedTransactions);
+
+      setTransactionMessage("Transaction completed successfully.");
+      setTransactionAmount("");
+      setRecipientAccountId("");
+      setActiveAction(null);
+    } catch (error) {
+      setTransactionError(
+        error instanceof Error ? error.message : "Transaction failed."
+      );
+    } finally {
+      setTransactionLoading(false);
+    }
+  };
+
   return (
     <div className="credo-app">
       <div className="ambient ambient-one" />
@@ -184,9 +398,7 @@ function App() {
             >
               <Icon size={19} />
               <span>{label}</span>
-              {activeNav === label && (
-                <motion.i layoutId="nav-indicator" />
-              )}
+              {activeNav === label && <motion.i layoutId="nav-indicator" />}
             </button>
           ))}
         </nav>
@@ -432,6 +644,190 @@ function App() {
             </div>
           )}
 
+          {transactionMessage && (
+            <div
+              role="status"
+              style={{
+                marginBottom: "18px",
+                padding: "13px 16px",
+                borderRadius: "10px",
+                background: "rgba(53,199,122,0.10)",
+                border: "1px solid rgba(53,199,122,0.28)",
+                color: "#63d9a0",
+                fontSize: "14px",
+              }}
+            >
+              {transactionMessage}
+            </div>
+          )}
+
+          {activeAction && (
+            <div
+              onClick={() => {
+                if (!transactionLoading) setActiveAction(null);
+              }}
+              style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 1000,
+                background: "rgba(0,0,0,0.78)",
+                backdropFilter: "blur(8px)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "20px",
+              }}
+            >
+              <div
+                onClick={(event) => event.stopPropagation()}
+                style={{
+                  width: "100%",
+                  maxWidth: "440px",
+                  padding: "30px",
+                  borderRadius: "20px",
+                  background: "#171313",
+                  border: "1px solid rgba(233,185,73,0.25)",
+                  boxShadow: "0 25px 80px rgba(0,0,0,0.6)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "24px",
+                  }}
+                >
+                  <div>
+                    <div className="section-kicker">
+                      CREDO TRANSACTIONS
+                    </div>
+                    <h3 style={{ color: "#fff", marginTop: "8px" }}>
+                      {activeAction === "DEPOSIT"
+                        ? "Deposit Money"
+                        : activeAction === "WITHDRAWAL"
+                          ? "Withdraw Money"
+                          : "Transfer Money"}
+                    </h3>
+                  </div>
+
+                  <button
+                    onClick={() => setActiveAction(null)}
+                    disabled={transactionLoading}
+                    style={{
+                      background: "transparent",
+                      color: "#fff",
+                      border: "none",
+                      fontSize: "24px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <p
+                  style={{
+                    color: "#aaa",
+                    fontSize: "13px",
+                    marginBottom: "20px",
+                  }}
+                >
+                  Account: {account?.accountNumber ?? "Loading..."}
+                </p>
+
+                <label style={{ color: "#ddd", fontSize: "13px" }}>
+                  Amount (₹)
+                </label>
+
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Enter amount"
+                  value={transactionAmount}
+                  onChange={(event) =>
+                    setTransactionAmount(event.target.value)
+                  }
+                  disabled={transactionLoading}
+                  style={{
+                    width: "100%",
+                    boxSizing: "border-box",
+                    padding: "14px",
+                    marginTop: "8px",
+                    marginBottom: "20px",
+                    borderRadius: "10px",
+                    border: "1px solid rgba(233,185,73,0.25)",
+                    background: "#0c0b0b",
+                    color: "#fff",
+                    fontSize: "16px",
+                    outline: "none",
+                  }}
+                />
+
+                {activeAction === "TRANSFER" && (
+                  <>
+                    <label style={{ color: "#ddd", fontSize: "13px" }}>
+                      Recipient Account ID
+                    </label>
+
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      placeholder="Enter recipient account ID"
+                      value={recipientAccountId}
+                      onChange={(event) =>
+                        setRecipientAccountId(event.target.value)
+                      }
+                      disabled={transactionLoading}
+                      style={{
+                        width: "100%",
+                        boxSizing: "border-box",
+                        padding: "14px",
+                        marginTop: "8px",
+                        marginBottom: "20px",
+                        borderRadius: "10px",
+                        border: "1px solid rgba(233,185,73,0.25)",
+                        background: "#0c0b0b",
+                        color: "#fff",
+                        fontSize: "16px",
+                        outline: "none",
+                      }}
+                    />
+                  </>
+                )}
+
+                {transactionError && (
+                  <p style={{ color: "#ff7777", fontSize: "13px" }}>
+                    {transactionError}
+                  </p>
+                )}
+
+                <button
+                  onClick={handleTransaction}
+                  disabled={transactionLoading || !account}
+                  style={{
+                    width: "100%",
+                    padding: "15px",
+                    border: "none",
+                    borderRadius: "10px",
+                    background: "#d6ad50",
+                    color: "#171313",
+                    fontWeight: 700,
+                    fontSize: "14px",
+                    cursor: transactionLoading ? "not-allowed" : "pointer",
+                    opacity: transactionLoading ? 0.6 : 1,
+                  }}
+                >
+                  {transactionLoading
+                    ? "Processing..."
+                    : "Confirm Transaction"}
+                </button>
+              </div>
+            </div>
+          )}
+
           <section className="overview-grid">
             <motion.div
               className="total-balance-card"
@@ -452,11 +848,7 @@ function App() {
                   onClick={() => setBalanceVisible(!balanceVisible)}
                   aria-label="Toggle balance visibility"
                 >
-                  {balanceVisible ? (
-                    <Eye size={18} />
-                  ) : (
-                    <EyeOff size={18} />
-                  )}
+                  {balanceVisible ? <Eye size={18} /> : <EyeOff size={18} />}
                 </button>
               </div>
 
@@ -501,12 +893,17 @@ function App() {
                 <div className="metric-icon income-metric">
                   <ArrowDownLeft size={19} />
                 </div>
-                <span>MONTHLY INCOME</span>
+                <span>THIS MONTH INCOME</span>
               </div>
-              <strong>—</strong>
+
+              <strong>
+                {loading ? "Loading..." : formatCurrency(monthlyIncome)}
+              </strong>
+
               <small className="metric-positive">
-                Not available <span>Awaiting analytics</span>
+                Successful deposits and transfers received
               </small>
+
               <div className="metric-bars">
                 {[32, 52, 42, 74, 55, 90, 63, 100, 71, 82, 60, 95].map(
                   (height, i) => (
@@ -527,12 +924,17 @@ function App() {
                 <div className="metric-icon expense-metric">
                   <ArrowUpRight size={19} />
                 </div>
-                <span>MONTHLY EXPENSES</span>
+                <span>THIS MONTH EXPENSES</span>
               </div>
-              <strong>—</strong>
+
+              <strong>
+                {loading ? "Loading..." : formatCurrency(monthlyExpenses)}
+              </strong>
+
               <small className="metric-negative">
-                Not available <span>Awaiting analytics</span>
+                Successful withdrawals and transfers sent
               </small>
+
               <div className="metric-bars expense-bars">
                 {[65, 42, 75, 52, 90, 58, 72, 45, 85, 55, 70, 38].map(
                   (height, i) => (
@@ -542,6 +944,240 @@ function App() {
               </div>
             </motion.div>
           </section>
+
+          <motion.section
+            className="quick-section"
+            initial="hidden"
+            animate="visible"
+            variants={{
+              visible: { transition: { staggerChildren: 0.12 } },
+            }}
+          >
+            <div className="section-title-row">
+              <div>
+                <div className="section-kicker">YOUR FINANCIAL JOURNEY</div>
+                <h3>All-time financial overview</h3>
+                <p>Your complete successful transaction totals.</p>
+              </div>
+            </div>
+
+            <div className="quick-grid">
+              <motion.div
+                className="metric-card"
+                variants={rise}
+                whileHover={{ y: -5 }}
+              >
+                <div className="metric-top">
+                  <div className="metric-icon income-metric">
+                    <ArrowDownLeft size={19} />
+                  </div>
+                  <span>ALL-TIME INCOME</span>
+                </div>
+
+                <strong>
+                  {loading ? "Loading..." : formatCurrency(totalIncome)}
+                </strong>
+
+                <small className="metric-positive">
+                  Successful deposits and transfers received
+                </small>
+              </motion.div>
+
+              <motion.div
+                className="metric-card"
+                variants={rise}
+                whileHover={{ y: -5 }}
+              >
+                <div className="metric-top">
+                  <div className="metric-icon expense-metric">
+                    <ArrowUpRight size={19} />
+                  </div>
+                  <span>ALL-TIME EXPENSES</span>
+                </div>
+
+                <strong>
+                  {loading ? "Loading..." : formatCurrency(totalExpenses)}
+                </strong>
+
+                <small className="metric-negative">
+                  Successful withdrawals and transfers sent
+                </small>
+              </motion.div>
+            </div>
+          </motion.section>
+
+          <motion.section
+            className="quick-section"
+            initial="hidden"
+            animate="visible"
+            variants={{
+              visible: { transition: { staggerChildren: 0.1 } },
+            }}
+          >
+            <div className="section-title-row">
+              <div>
+                <div className="section-kicker">FINANCIAL PERFORMANCE</div>
+                <h3>Income vs expenses</h3>
+                <p>Your last six months of successful transactions.</p>
+              </div>
+            </div>
+
+            <motion.div
+              className="metric-card"
+              variants={rise}
+              style={{ padding: "24px" }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: "20px",
+                  marginBottom: "28px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <span style={{ color: "#35c77a", fontSize: "12px" }}>
+                  ● Income
+                </span>
+                <span style={{ color: "#f05252", fontSize: "12px" }}>
+                  ● Expenses
+                </span>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
+                  gap: "12px",
+                  alignItems: "end",
+                  minHeight: "230px",
+                }}
+              >
+                {monthlyAnalytics.map((item, index) => (
+                  <div
+                    key={`${item.label}-${index}`}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: "12px",
+                      minWidth: 0,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "end",
+                        justifyContent: "center",
+                        gap: "5px",
+                        height: "175px",
+                        width: "100%",
+                        borderBottom: "1px solid rgba(233,185,73,0.2)",
+                      }}
+                    >
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{
+                          height: `${Math.max(
+                            item.income > 0 ? 4 : 0,
+                            (item.income / chartMaximum) * 100
+                          )}%`,
+                        }}
+                        transition={{
+                          duration: 0.8,
+                          delay: index * 0.08,
+                          ease: "easeOut",
+                        }}
+                        title={`Income: ${formatCurrency(item.income)}`}
+                        style={{
+                          width: "25%",
+                          maxWidth: "22px",
+                          minHeight: item.income > 0 ? "5px" : "0",
+                          background:
+                            "linear-gradient(180deg, #63e6a5, #238d59)",
+                          borderRadius: "6px 6px 0 0",
+                          boxShadow: "0 0 12px rgba(53,199,122,0.22)",
+                        }}
+                      />
+
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{
+                          height: `${Math.max(
+                            item.expenses > 0 ? 4 : 0,
+                            (item.expenses / chartMaximum) * 100
+                          )}%`,
+                        }}
+                        transition={{
+                          duration: 0.8,
+                          delay: index * 0.08 + 0.12,
+                          ease: "easeOut",
+                        }}
+                        title={`Expenses: ${formatCurrency(item.expenses)}`}
+                        style={{
+                          width: "25%",
+                          maxWidth: "22px",
+                          minHeight: item.expenses > 0 ? "5px" : "0",
+                          background:
+                            "linear-gradient(180deg, #ff7777, #b91f2b)",
+                          borderRadius: "6px 6px 0 0",
+                          boxShadow: "0 0 12px rgba(240,82,82,0.2)",
+                        }}
+                      />
+                    </div>
+
+                    <span
+                      style={{
+                        color: "#b8aa99",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div
+                style={{
+                  marginTop: "24px",
+                  paddingTop: "18px",
+                  borderTop: "1px solid rgba(255,255,255,0.08)",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: "12px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <div>
+                  <small style={{ color: "#a99a8c" }}>Six-month income</small>
+                  <div style={{ color: "#63d9a0", fontWeight: 700 }}>
+                    {formatCurrency(
+                      monthlyAnalytics.reduce(
+                        (sum, item) => sum + item.income,
+                        0
+                      )
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <small style={{ color: "#a99a8c" }}>
+                    Six-month expenses
+                  </small>
+                  <div style={{ color: "#ff7777", fontWeight: 700 }}>
+                    {formatCurrency(
+                      monthlyAnalytics.reduce(
+                        (sum, item) => sum + item.expenses,
+                        0
+                      )
+                    )}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.section>
 
           <motion.section
             className="quick-section"
@@ -560,43 +1196,74 @@ function App() {
             </div>
 
             <div className="quick-grid">
-              {[
-                {
-                  title: "Transfer money",
-                  desc: "Send money securely",
-                  icon: ArrowLeftRight,
-                  tone: "violet",
-                },
-                {
-                  title: "Deposit money",
-                  desc: "Add funds to account",
-                  icon: ArrowDownLeft,
-                  tone: "mint",
-                },
-                {
-                  title: "View statement",
-                  desc: "Explore your activity",
-                  icon: Download,
-                  tone: "pink",
-                },
-              ].map(({ title, desc, icon: Icon, tone }) => (
-                <motion.button
-                  className="quick-action-card"
-                  key={title}
-                  variants={rise}
-                  whileHover={{ y: -5, scale: 1.015 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <span className={`quick-action-icon ${tone}`}>
-                    <Icon size={21} />
-                  </span>
-                  <span className="quick-action-copy">
-                    <strong>{title}</strong>
-                    <small>{desc}</small>
-                  </span>
-                  <Plus size={18} className="quick-plus" />
-                </motion.button>
-              ))}
+              <motion.button
+                className="quick-action-card"
+                variants={rise}
+                whileHover={{ y: -5, scale: 1.015 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                  setActiveAction("TRANSFER");
+                  setTransactionAmount("");
+                  setRecipientAccountId("");
+                  setTransactionMessage("");
+                  setTransactionError("");
+                }}
+              >
+                <span className="quick-action-icon violet">
+                  <ArrowLeftRight size={21} />
+                </span>
+                <span className="quick-action-copy">
+                  <strong>Transfer money</strong>
+                  <small>Send money securely</small>
+                </span>
+                <Plus size={18} className="quick-plus" />
+              </motion.button>
+
+              <motion.button
+                className="quick-action-card"
+                variants={rise}
+                whileHover={{ y: -5, scale: 1.015 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                  setActiveAction("DEPOSIT");
+                  setTransactionAmount("");
+                  setRecipientAccountId("");
+                  setTransactionMessage("");
+                  setTransactionError("");
+                }}
+              >
+                <span className="quick-action-icon mint">
+                  <ArrowDownLeft size={21} />
+                </span>
+                <span className="quick-action-copy">
+                  <strong>Deposit money</strong>
+                  <small>Add funds to account</small>
+                </span>
+                <Plus size={18} className="quick-plus" />
+              </motion.button>
+
+              <motion.button
+                className="quick-action-card"
+                variants={rise}
+                whileHover={{ y: -5, scale: 1.015 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                  setActiveAction("WITHDRAWAL");
+                  setTransactionAmount("");
+                  setRecipientAccountId("");
+                  setTransactionMessage("");
+                  setTransactionError("");
+                }}
+              >
+                <span className="quick-action-icon pink">
+                  <ArrowUpRight size={21} />
+                </span>
+                <span className="quick-action-copy">
+                  <strong>Withdraw money</strong>
+                  <small>Withdraw from account</small>
+                </span>
+                <Plus size={18} className="quick-plus" />
+              </motion.button>
             </div>
           </motion.section>
 
@@ -660,16 +1327,16 @@ function App() {
                       }}
                     >
                       <div className="transaction-person">
-                        <div className={`transaction-avatar avatar-${index % 5}`}>
+                        <div
+                          className={`transaction-avatar avatar-${index % 5}`}
+                        >
                           {getTransactionInitials(
                             transaction.transactionType
                           )}
                         </div>
 
                         <div>
-                          <strong>
-                            {transaction.transactionType}
-                          </strong>
+                          <strong>{transaction.transactionType}</strong>
                           <small>
                             {transaction.description || "Bank transaction"}
                           </small>
@@ -689,7 +1356,11 @@ function App() {
                               : ""
                         }
                       >
-                        {isIncome ? "+" : direction === "expense" ? "−" : ""}
+                        {isIncome
+                          ? "+"
+                          : direction === "expense"
+                            ? "−"
+                            : ""}
                         {formatCurrency(transaction.amount)}
                       </strong>
 

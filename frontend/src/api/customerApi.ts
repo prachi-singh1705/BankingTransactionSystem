@@ -29,6 +29,19 @@ export interface BankTransaction {
   createdAt: string;
 }
 
+export interface MoneyTransactionRequest {
+  accountId: number;
+  amount: string;
+  transactionId: string;
+}
+
+export interface TransferRequest {
+  fromAccountId: number;
+  toAccountId: number;
+  amount: string;
+  transactionId: string;
+}
+
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let message = `Request failed (${response.status})`;
@@ -65,4 +78,46 @@ export async function getAccountTransactions(
 ): Promise<BankTransaction[]> {
   const response = await fetch(`/api/transactions/account/${accountId}`);
   return handleResponse<BankTransaction[]>(response);
+}
+
+export async function depositMoney(
+  request: MoneyTransactionRequest
+): Promise<BankTransaction> {
+  const response = await fetch("/api/transactions/deposit", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(request),
+  });
+
+  return handleResponse<BankTransaction>(response);
+}
+
+export async function withdrawMoney(
+  request: MoneyTransactionRequest
+): Promise<BankTransaction> {
+  const response = await fetch("/api/transactions/withdraw", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(request),
+  });
+
+  return handleResponse<BankTransaction>(response);
+}
+
+export async function transferMoney(
+  request: TransferRequest
+): Promise<BankTransaction> {
+  const response = await fetch("/api/transactions/transfer", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(request),
+  });
+
+  return handleResponse<BankTransaction>(response);
 }
