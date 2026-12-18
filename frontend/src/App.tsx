@@ -99,6 +99,8 @@ function App() {
 
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [transactions, setTransactions] = useState<BankTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
@@ -117,7 +119,6 @@ function App() {
         const primaryAccount = accountsData.find(
           (item) => item.accountId === 1
         );
-
         if (!primaryAccount) {
           throw new Error("Primary account not found.");
         }
@@ -126,9 +127,11 @@ function App() {
           primaryAccount.accountId
         );
 
-        setCustomer(customerData);
-        setAccount(primaryAccount);
-        setTransactions(transactionData);
+    setCustomer(customerData);
+    setAccounts(accountsData);
+    setAccount(primaryAccount);
+    setSelectedAccount(primaryAccount);
+    setTransactions(transactionData);
       } catch (error) {
         setApiError(
           error instanceof Error
@@ -335,6 +338,7 @@ function App() {
       }
 
       const updatedAccounts = await getCustomerAccounts(account.customerId);
+      setAccounts(updatedAccounts);
 
       const updatedAccount = updatedAccounts.find(
         (item) => item.accountId === account.accountId
@@ -342,6 +346,11 @@ function App() {
 
       if (updatedAccount) {
         setAccount(updatedAccount);
+        setSelectedAccount((current) =>
+          current?.accountId === updatedAccount.accountId
+            ? updatedAccount
+            : current
+        );
       }
 
       const updatedTransactions = await getAccountTransactions(
@@ -476,6 +485,239 @@ function App() {
         </header>
 
         <div className="credo-content">
+          {activeNav === "My accounts" && (
+  <motion.section
+    className="quick-section"
+    initial={{ opacity: 0, y: 18 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.4 }}
+    style={{ paddingTop: "30px" }}
+  >
+    <div className="section-title-row">
+      <div>
+        <div className="section-kicker">YOUR FINANCIAL PORTFOLIO</div>
+        <h3>My Accounts</h3>
+        <p>Manage and view all your connected bank accounts.</p>
+      </div>
+    </div>
+
+    <div
+      className="quick-grid"
+      style={{
+        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+        marginBottom: "28px",
+      }}
+    >
+      <div className="metric-card">
+        <div className="metric-top">
+          <div className="metric-icon income-metric">
+            <Wallet size={19} />
+          </div>
+          <span>TOTAL ACCOUNTS</span>
+        </div>
+        <strong>{loading ? "..." : accounts.length}</strong>
+        <small className="metric-positive">Accounts linked to your profile</small>
+      </div>
+
+      <div className="metric-card">
+        <div className="metric-top">
+          <div className="metric-icon income-metric">
+            <ArrowDownLeft size={19} />
+          </div>
+          <span>COMBINED BALANCE</span>
+        </div>
+        <strong>
+          {loading
+            ? "Loading..."
+            : balanceVisible
+              ? formatCurrency(
+                  accounts.reduce((sum, item) => sum + item.balance, 0)
+                )
+              : "₹ •••••••"}
+        </strong>
+        <small className="metric-positive">Total balance across all accounts</small>
+      </div>
+    </div>
+
+    {apiError && (
+      <div className="api-error" role="alert">
+        Unable to load accounts: {apiError}
+      </div>
+    )}
+
+    {loading ? (
+      <div className="metric-card">Loading your accounts...</div>
+    ) : accounts.length === 0 ? (
+      <div className="metric-card">
+        <h3>No accounts found</h3>
+        <p>Your bank accounts will appear here when available.</p>
+      </div>
+    ) : (
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gap: "18px",
+          marginBottom: "28px",
+        }}
+      >
+        {accounts.map((item) => (
+          <motion.button
+            key={item.accountId}
+            type="button"
+            onClick={() => setSelectedAccount(item)}
+            whileHover={{ y: -5 }}
+            whileTap={{ scale: 0.99 }}
+            style={{
+              textAlign: "left",
+              padding: "22px",
+              borderRadius: "16px",
+              cursor: "pointer",
+              color: "#fff",
+              background:
+                selectedAccount?.accountId === item.accountId
+                  ? "linear-gradient(135deg, #742027, #241113)"
+                  : "linear-gradient(135deg, #211a1a, #111010)",
+              border:
+                selectedAccount?.accountId === item.accountId
+                  ? "1px solid rgba(233,185,73,0.65)"
+                  : "1px solid rgba(255,255,255,0.09)",
+              boxShadow:
+                selectedAccount?.accountId === item.accountId
+                  ? "0 10px 30px rgba(120,30,35,0.18)"
+                  : "none",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "24px",
+              }}
+            >
+              <Wallet size={23} color="#e9b949" />
+              <span
+                style={{
+                  fontSize: "11px",
+                  color: item.status === "ACTIVE" ? "#63d9a0" : "#ff829c",
+                  letterSpacing: "1px",
+                }}
+              >
+                {item.status}
+              </span>
+            </div>
+
+            <small style={{ color: "#b8aa99" }}>
+              {item.accountType} ACCOUNT
+            </small>
+
+            <h3 style={{ margin: "10px 0", letterSpacing: "2px" }}>
+              •••• {item.accountNumber.slice(-4)}
+            </h3>
+
+            <div style={{ color: "#b8aa99", fontSize: "12px" }}>
+              Account ID: {item.accountId}
+            </div>
+
+            <div style={{ marginTop: "22px" }}>
+              <small style={{ color: "#b8aa99" }}>AVAILABLE BALANCE</small>
+              <h3 style={{ marginTop: "6px", color: "#e9b949" }}>
+                {balanceVisible
+                  ? formatCurrency(item.balance)
+                  : "₹ •••••••"}
+              </h3>
+            </div>
+
+            <div
+              style={{
+                marginTop: "18px",
+                fontSize: "12px",
+                color: "#e9b949",
+              }}
+            >
+              {selectedAccount?.accountId === item.accountId
+                ? "Selected account ✓"
+                : "View account details →"}
+            </div>
+          </motion.button>
+        ))}
+      </div>
+    )}
+
+    {selectedAccount && (
+      <div
+        className="metric-card"
+        style={{ padding: "26px", marginBottom: "24px" }}
+      >
+        <div className="section-kicker">ACCOUNT INFORMATION</div>
+        <h3 style={{ margin: "10px 0 22px", color: "#fff" }}>
+          Selected Account Details
+        </h3>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            gap: "22px",
+          }}
+        >
+          <div>
+            <small style={{ color: "#a99a8c" }}>ACCOUNT HOLDER</small>
+            <p style={{ color: "#fff", marginTop: "8px" }}>
+              {customer?.fullName ?? "—"}
+            </p>
+          </div>
+
+          <div>
+            <small style={{ color: "#a99a8c" }}>ACCOUNT NUMBER</small>
+            <p style={{ color: "#fff", marginTop: "8px" }}>
+              {selectedAccount.accountNumber}
+            </p>
+          </div>
+
+          <div>
+            <small style={{ color: "#a99a8c" }}>ACCOUNT TYPE</small>
+            <p style={{ color: "#fff", marginTop: "8px" }}>
+              {selectedAccount.accountType}
+            </p>
+          </div>
+
+          <div>
+            <small style={{ color: "#a99a8c" }}>ACCOUNT STATUS</small>
+            <p
+              style={{
+                color:
+                  selectedAccount.status === "ACTIVE" ? "#63d9a0" : "#ff829c",
+                marginTop: "8px",
+              }}
+            >
+              {selectedAccount.status}
+            </p>
+          </div>
+
+          <div>
+            <small style={{ color: "#a99a8c" }}>ACCOUNT CREATED</small>
+            <p style={{ color: "#fff", marginTop: "8px" }}>
+              {formatDate(selectedAccount.createdAt)}
+            </p>
+          </div>
+
+          <div>
+            <small style={{ color: "#a99a8c" }}>CURRENT BALANCE</small>
+            <p style={{ color: "#e9b949", marginTop: "8px", fontWeight: 700 }}>
+              {balanceVisible
+                ? formatCurrency(selectedAccount.balance)
+                : "₹ •••••••"}
+            </p>
+          </div>
+        </div>
+      </div>
+    )}
+  </motion.section>
+)}
+          {activeNav !== "My accounts" && (
+            <>
           <motion.section
             className="cinematic-hero"
             initial="hidden"
@@ -520,7 +762,7 @@ function App() {
                 </span>
               </motion.div>
             </div>
-
+  
             <motion.div
               className="hero-card-scene"
               initial={{ opacity: 0, scale: 0.72, rotate: -12, x: 50 }}
@@ -1400,6 +1642,8 @@ function App() {
               <ShieldCheck size={14} /> Your financial world, protected.
             </span>
           </footer>
+            </>
+          )}
         </div>
       </main>
     </div>

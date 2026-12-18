@@ -248,3 +248,544 @@ a { color: inherit; }
   .transaction-more { display: none; }
   .credo-footer { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
+
+
+/* =========================================
+   CREDO — BLACK, RED & GOLD THEME
+   ========================================= */
+
+:root {
+  --bg: #090909;
+  --panel: #141414;
+  --panel-soft: #1d1a18;
+  --border: rgba(230, 185, 73, 0.16);
+  --muted: #a49a8d;
+
+  --purple: #e9b949;
+  --pink: #f05252;
+  --cyan: #35c77a;
+
+  --credo-black: #090909;
+  --credo-charcoal: #171717;
+  --credo-red: #b91f2b;
+  --credo-gold: #e9b949;
+  --credo-green: #35c77a;
+}
+
+/* Main background */
+
+.credo-app {
+  background:
+    radial-gradient(ellipse at 75% 0%, #451216 0%, transparent 42%),
+    #090909;
+}
+
+.ambient-one {
+  background: #d12d32;
+  opacity: 0.12;
+}
+
+.ambient-two {
+  background: #d5a43d;
+  opacity: 0.09;
+}
+
+/* Sidebar */
+
+.credo-sidebar {
+  background: rgba(10, 10, 10, 0.97);
+  border-right-color: rgba(233, 185, 73, 0.16);
+}
+
+.brand-symbol {
+  background: linear-gradient(140deg, #ffe08a, #c18b25);
+  color: #211407;
+  box-shadow: 0 0 28px #e9b94940;
+}
+
+.credo-brand strong span {
+  color: var(--credo-gold);
+}
+
+.credo-brand small,
+.sidebar-caption {
+  color: #91877a;
+}
+
+.credo-nav-link {
+  color: #aaa29a;
+}
+
+.credo-nav-link:hover {
+  background: #ffffff0b;
+  color: white;
+}
+
+.credo-nav-link.selected {
+  color: #fff2d1;
+  background: linear-gradient(
+    90deg,
+    #b91f2b,
+    #65151b 75%,
+    #301012
+  );
+}
+
+.credo-nav-link.selected > svg {
+  color: var(--credo-gold);
+  filter: drop-shadow(0 0 7px #e9b949);
+}
+
+.credo-nav-link.selected i {
+  background: #f05252;
+  box-shadow: 0 0 12px #f05252;
+}
+
+.sidebar-support {
+  background: linear-gradient(145deg, #291517, #151313);
+  border-color: #e9b94930;
+}
+
+.support-glow,
+.sidebar-support button {
+  color: var(--credo-gold);
+}
+
+/* Top navigation */
+
+.credo-topbar {
+  background: #101010eF;
+}
+
+.top-icon {
+  background: #ffffff08;
+  color: #d3c7b5;
+}
+
+.top-icon:hover {
+  border-color: #e9b94985;
+  box-shadow: 0 0 15px #e9b94920;
+}
+
+.notification-icon i {
+  background: #f05252;
+  box-shadow: 0 0 7px #f05252;
+}
+
+/* Hero section */
+
+.cinematic-hero {
+  border-color: #e9b94935;
+  background:
+    radial-gradient(
+      ellipse at 78% 48%,
+      #d39a3d 0%,
+      #8e2528 22%,
+      #451417 52%,
+      #171111 100%
+    );
+  box-shadow:
+    0 20px 70px #00000060,
+    inset 0 1px #ffffff12;
+}
+
+.hero-grid {
+  background-image:
+    linear-gradient(#e9b94920 1px, transparent 1px),
+    linear-gradient(90deg, #e9b94920 1px, transparent 1px);
+}
+
+.hero-orb-one {
+  background: #e9b94955;
+  box-shadow: 0 0 100px #e9b94965;
+}
+
+.hero-orb-two {
+  background: #e52f3c55;
+  box-shadow: 0 0 90px #e52f3c55;
+}
+
+.hero-eyebrow,
+.hero-eyebrow svg {
+  color: #f3cc77;
+}
+
+.hero-copy h1 > span:first-of-type {
+  background: linear-gradient(
+    95deg,
+    #ffe9a7,
+    #e9b949 55%,
+    #ffdf8a
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.hero-period {
+  color: #f3c65e;
+}
+
+.hero-copy p {
+  color: #e1d0c3;
+}
+
+.hero-primary {
+  color: #fff8e9;
+  background: linear-gradient(105deg, #d22b34, #78151e);
+  border: 1px solid #e9b949;
+  box-shadow: 0 7px 25px #b91f2b55;
+}
+
+.hero-primary:hover {
+  box-shadow: 0 10px 30px #e9b94940;
+}
+
+.hero-trust,
+.hero-trust svg {
+  color: #f1d58e;
+}
+
+/* 3D banking card */
+
+.floating-card {
+  background: linear-gradient(
+    135deg,
+    #c42d35 0%,
+    #8f2027 34%,
+    #b77c2c 72%,
+    #f0c45b 100%
+  );
+  border-color: #ffe5a0a0;
+  box-shadow:
+    0 24px 55px #08000099,
+    0 0 45px #e9b94935,
+    inset 0 1px #ffffff80;
+}
+
+.card-dot,
+.card-network {
+  color: #ffe6a0;
+}
+
+.card-chip {
+  border-color: #ffe6a0;
+}
+
+.card-chip-art div {
+  background: #ffe6a0;
+}
+
+.card-number {
+  color: #fff5d9;
+}
+
+.bank-card-bottom small {
+  color: #ffe1a0;
+}
+
+.orbit {
+  border-color: #e9b94945;
+}
+
+.orbit-two {
+  border-color: #f0525240;
+}
+
+.hero-floating-tag {
+  background: #171111e8;
+  border-color: #e9b94950;
+  color: #fff0ce;
+}
+
+.hero-floating-tag svg {
+  color: var(--credo-gold);
+}
+
+.hero-bottom-label {
+  color: #d0b78d;
+}
+
+.hero-bottom-label > span:first-child {
+  background: var(--credo-gold);
+  box-shadow: 0 0 8px var(--credo-gold);
+}
+
+/* Dashboard headings */
+
+.dashboard-heading h2,
+.section-title-row h3 {
+  color: #f8f3eb;
+}
+
+.dashboard-heading h2 span {
+  color: var(--credo-gold);
+}
+
+.section-kicker {
+  color: #c5a96c;
+}
+
+.dashboard-heading p,
+.section-title-row p {
+  color: #a99e91;
+}
+
+.download-button {
+  color: #f0dfbd;
+}
+
+.download-button:hover {
+  border-color: #e9b94985;
+  background: #e9b94912;
+}
+
+/* Balance card */
+
+.total-balance-card {
+  background:
+    radial-gradient(ellipse at 90% 10%, #e9b94945, transparent 50%),
+    linear-gradient(130deg, #a5262d, #64171c 60%, #291113);
+  border-color: #e9b94950;
+}
+
+.card-label {
+  color: #ffe5a5;
+}
+
+.live-indicator {
+  color: #f3ce7b;
+}
+
+.balance-card-top button {
+  background: #ffffff16;
+  border-color: #e9b94950;
+}
+
+.balance-growth span {
+  color: #b9f5d3;
+}
+
+.balance-watermark {
+  color: #ffffff0d;
+}
+
+/* Income and expense cards */
+
+.metric-card {
+  background: linear-gradient(145deg, #1e1b19, #111111);
+  border-color: #ffffff16;
+}
+
+.metric-card:hover {
+  border-color: #e9b94975;
+  box-shadow: 0 10px 30px #00000040, 0 0 20px #e9b94912;
+}
+
+.metric-top {
+  color: #c0b4a4;
+}
+
+.income-metric {
+  background: #35c77a20;
+  color: #35c77a;
+}
+
+.expense-metric {
+  background: #f0525220;
+  color: #ff6464;
+}
+
+.metric-card > strong {
+  color: #fff8ed;
+}
+
+.metric-positive {
+  color: #52d995;
+}
+
+.metric-negative {
+  color: #ff7777;
+}
+
+.metric-bars i {
+  background: #35c77a;
+  box-shadow: 0 0 8px #35c77a55;
+}
+
+.expense-bars i {
+  background: #f05252;
+  box-shadow: 0 0 8px #f0525255;
+}
+
+/* Quick actions */
+
+.quick-action-card {
+  background: linear-gradient(140deg, #211a18, #131111);
+  border-color: #ffffff17;
+}
+
+.quick-action-card:hover {
+  border-color: #e9b94985;
+  box-shadow: 0 8px 26px #e9b94915;
+}
+
+.quick-action-icon.violet {
+  color: #e9b949;
+  background: #e9b94920;
+}
+
+.quick-action-icon.mint {
+  color: #35c77a;
+  background: #35c77a20;
+}
+
+.quick-action-icon.pink {
+  color: #ff6868;
+  background: #f0525220;
+}
+
+.quick-action-copy strong {
+  color: #f4e9dc;
+}
+
+.quick-action-copy small {
+  color: #a99a8c;
+}
+
+.quick-plus {
+  color: var(--credo-gold);
+}
+
+/* Transactions */
+
+.view-all-button {
+  color: var(--credo-gold);
+}
+
+.transaction-panel {
+  background: #151313e8;
+  border-color: #ffffff18;
+}
+
+.transaction-header {
+  background: #ffffff08;
+  color: #b6a68f;
+}
+
+.transaction-row {
+  border-bottom-color: #ffffff12;
+}
+
+.transaction-person strong {
+  color: #f3e9dc;
+}
+
+.transaction-person small,
+.transaction-date {
+  color: #aa9e91;
+}
+
+.transaction-income {
+  color: #52d995;
+}
+
+.transaction-expense {
+  color: #f1d7c5;
+}
+
+.transaction-status {
+  color: #52d995;
+}
+
+.transaction-status i {
+  background: #35c77a;
+  box-shadow: 0 0 8px #35c77a;
+}
+
+.transaction-status.failed {
+  color: #ff6868;
+}
+
+.transaction-status.failed i {
+  background: #f05252;
+  box-shadow: 0 0 8px #f05252;
+}
+
+.transaction-more {
+  color: #c6b8a5;
+}
+
+/* Footer and focus */
+
+.credo-footer {
+  color: #938779;
+}
+
+button:focus-visible {
+  outline-color: var(--credo-gold);
+}
+
+/* Preserve mobile layout and responsiveness */
+
+
+
+/* =========================================
+   CREDO — FINAL DARK LUXURY REFINEMENTS
+   ========================================= */
+
+/* Darker main background */
+.credo-app {
+  background:
+    radial-gradient(
+      ellipse at 82% 5%,
+      rgba(95, 22, 26, 0.20) 0%,
+      transparent 36%
+    ),
+    radial-gradient(
+      ellipse at 5% 85%,
+      rgba(105, 76, 25, 0.07) 0%,
+      transparent 30%
+    ),
+    #080808;
+}
+
+/* Reduce ambient burgundy and gold glow */
+.ambient-one {
+  background: #8f2027;
+  opacity: 0.055;
+  filter: blur(120px);
+}
+
+.ambient-two {
+  background: #b58a37;
+  opacity: 0.035;
+  filter: blur(120px);
+}
+
+/* Refined red-gold balance card */
+.total-balance-card {
+  background:
+    radial-gradient(
+      ellipse at 92% 8%,
+      rgba(233, 185, 73, 0.15),
+      transparent 42%
+    ),
+    linear-gradient(
+      130deg,
+      #92252b 0%,
+      #63191e 58%,
+      #241113 100%
+    );
+
+  border-color: rgba(233, 185, 73, 0.32);
+
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.08),
+    0 13px 30px rgba(0, 0, 0, 0.28);
+}
+
+/* Keep the watermark subtle */
+.balance-watermark {
+  color: rgba(255, 255, 255, 0.045);
+}
