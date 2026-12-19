@@ -811,4 +811,25 @@ void getAccountTransactionHistoryShouldRejectNullAccountId() {
     verifyNoInteractions(transactionRepository);
     verifyNoInteractions(failedTransactionRepository);
 }
+
+@Test
+void depositShouldRejectTransactionIdAlreadyPresentInFailedTransactions() {
+    UUID transactionId = UUID.randomUUID();
+
+    when(transactionRepository.findByTransactionId(transactionId))
+            .thenReturn(Optional.empty());
+
+    when(failedTransactionRepository.existsByTransactionId(transactionId))
+            .thenReturn(true);
+
+    IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class,
+            () -> transactionService.deposit(1L, new BigDecimal("1000.00"), transactionId)
+    );
+
+    assertEquals("Duplicate transaction ID", exception.getMessage());
+
+    verify(accountRepository, never()).findByIdForUpdate(anyLong());
+    verify(transactionRepository, never()).save(any());
+}
 }

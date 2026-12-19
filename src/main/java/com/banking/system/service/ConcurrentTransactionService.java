@@ -14,8 +14,14 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class ConcurrentTransactionService {
+
+    private static final Logger logger =
+        LoggerFactory.getLogger(ConcurrentTransactionService.class);
 
     private final TransactionService transactionService;
     private final FailedTransactionService failedTransactionService;
@@ -33,7 +39,8 @@ public class ConcurrentTransactionService {
 
     // Process multiple transactions concurrently
     public CompletableFuture<List<Map<String, Object>>> processBulkTransactions(
-            List<BulkTransactionRequest> requests) {
+        List<BulkTransactionRequest> requests) {
+            logger.info("Bulk transaction batch submitted | Total transactions: {}", requests.size());
 
         List<CompletableFuture<Map<String, Object>>> futures =
                 requests.stream()
@@ -111,12 +118,18 @@ public class ConcurrentTransactionService {
 
                 result.put("transactionId", transactionId);
                 result.put("status", "SUCCESS");
+
+                logger.info("Bulk transaction successful | Transaction ID: {} | Type: {} | Thread: {}",
+                    transactionId, type, Thread.currentThread().getName());
                 result.put("message", "Transaction processed successfully");
                 result.put("transaction", transaction);
 
             } catch (Exception exception) {
 
                 String failureReason = exception.getMessage();
+
+                logger.warn("Bulk transaction failed | Transaction ID: {} | Reason: {}",
+                    transactionId, failureReason);
 
                 result.put("transactionId", transactionId);
                 result.put("status", "FAILED");
@@ -143,6 +156,9 @@ public class ConcurrentTransactionService {
                     }
 
                 } catch (Exception recordingException) {
+
+                    logger.error("Failed to record bulk transaction failure | Transaction ID: {}",
+                        transactionId, recordingException);
 
                     result.put(
                             "recordingError",

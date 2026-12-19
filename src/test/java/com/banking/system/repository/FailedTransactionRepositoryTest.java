@@ -20,6 +20,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+
+import java.util.UUID;
+
 @ExtendWith(MockitoExtension.class)
 class FailedTransactionRepositoryTest {
 
@@ -155,4 +162,30 @@ class FailedTransactionRepositoryTest {
 
         assertTrue(result.isEmpty());
     }
+
+@Test
+void existsByTransactionIdShouldReturnTrueWhenRecordExists() {
+    UUID transactionId = UUID.randomUUID();
+
+    when(jdbcTemplate.queryForObject(
+            anyString(),
+            eq(Boolean.class),
+            eq(transactionId)
+    )).thenReturn(true);
+
+    assertTrue(failedTransactionRepository.existsByTransactionId(transactionId));
+}
+
+@Test
+void existsByTransactionIdShouldReturnFalseWhenRecordDoesNotExist() {
+    UUID transactionId = UUID.randomUUID();
+
+    when(jdbcTemplate.queryForObject(
+            anyString(),
+            eq(Boolean.class),
+            eq(transactionId)
+    )).thenReturn(false);
+
+    assertFalse(failedTransactionRepository.existsByTransactionId(transactionId));
+}
 }

@@ -71,6 +71,26 @@ public class FailedTransactionRepository {
         );
     }
 
+    // Check whether a transaction ID already exists in failed transactions
+public boolean existsByTransactionId(UUID transactionId) {
+
+    String sql = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM failed_transaction
+                WHERE transaction_id = ?
+            )
+            """;
+
+    Boolean exists = jdbcTemplate.queryForObject(
+            sql,
+            Boolean.class,
+            transactionId
+    );
+
+    return Boolean.TRUE.equals(exists);
+}
+
     // Get failed transaction history for an account
     public List<BankTransaction> findFailedByAccountId(Long accountId) {
 

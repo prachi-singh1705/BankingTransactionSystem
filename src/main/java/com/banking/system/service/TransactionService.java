@@ -10,14 +10,21 @@ import com.banking.system.repository.FailedTransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
+
+
 @Service
 public class TransactionService {
+    private static final Logger logger =
+        LoggerFactory.getLogger(TransactionService.class);
 
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
@@ -67,6 +74,9 @@ public class TransactionService {
 
         recordSuccessfulAudit(transactionId, "DEPOSIT_COMPLETED");
 
+        logger.info("Deposit successful | Transaction ID: {} | Account ID: {} | Amount: {}",
+        transactionId, accountId, amount);
+
         return savedTransaction;
     }
 
@@ -107,6 +117,9 @@ public class TransactionService {
             transactionRepository.save(transaction);
 
         recordSuccessfulAudit(transactionId, "WITHDRAWAL_COMPLETED");
+
+        logger.info("Withdrawal successful | Transaction ID: {} | Account ID: {} | Amount: {}",
+        transactionId, accountId, amount);
 
         return savedTransaction;
     }
@@ -187,6 +200,9 @@ public class TransactionService {
 
         recordSuccessfulAudit(transactionId, "TRANSFER_COMPLETED");
 
+        logger.info("Transfer successful | Transaction ID: {} | From Account: {} | To Account: {} | Amount: {}",
+        transactionId, fromAccountId, toAccountId, amount);
+
         return savedTransaction;
     }
     // Record successful transaction audit
@@ -241,12 +257,19 @@ public class TransactionService {
     }
 
     // Check duplicate transaction ID
-    private void checkDuplicateTransaction(UUID transactionId) {
+     private void checkDuplicateTransaction(UUID transactionId) {
 
-        if (transactionRepository.findByTransactionId(transactionId).isPresent()) {
-            throw new IllegalArgumentException("Duplicate transaction ID");
-        }
+    boolean existsInSuccessfulTransactions =
+            transactionRepository.findByTransactionId(transactionId).isPresent();
+
+    boolean existsInFailedTransactions =
+            failedTransactionRepository.existsByTransactionId(transactionId);
+
+    if (existsInSuccessfulTransactions || existsInFailedTransactions) {
+        logger.warn("Duplicate transaction rejected | Transaction ID: {}", transactionId);
+        throw new IllegalArgumentException("Duplicate transaction ID");
     }
+}
 
     // Validate transaction amount and ID
     private void validateTransaction(
